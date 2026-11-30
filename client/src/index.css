@@ -1,0 +1,171 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.auth-container {
+  max-width: 400px;
+  margin: 60px auto;
+  padding: 24px;
+  background: #ffffff;
+  border: 2px solid #c1e0ec;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(236, 18, 69, 0.05);
+}
+
+.app-container {
+  max-width: 540px;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.user-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-name {
+  font-size: 30px;
+  color: #20b748;
+}
+
+.balance-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 18px;
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+
+.balance-amount {
+  margin: 6px 0 14px;
+  font-size: 2rem;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 12px;
+}
+
+.income-text {
+  color: #15803d;
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+.expense-text {
+  color: #b91c1c;
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+.stack-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.stack-form input,
+.stack-form select {
+  padding: 10px 12px;
+  border: 2px solid #c1e0ec;
+  border-radius: 6px;
+  font-size: 14px;
+  background: #ffffff;
+}
+
+.primary-btn {
+  padding: 10px 14px;
+  background: #0f172a;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.primary-btn:hover {
+  background: #1e293b;
+}
+
+.secondary-btn {
+  padding: 6px 10px;
+  background: #1e293b;
+  color: #ffffff;
+  border: 1px solid #c1e0ec;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.link-btn {
+  margin-top: 12px;
+  background: none;
+  border: none;
+  color: #2563eb;
+  cursor: pointer;
+  padding: 0;
+  font-size: 14px;
+}
+
+.error-text {
+  color: #b91c1c;
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+
+.tx-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tx-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.tx-item.income {
+  border-right: 5px solid #16a34a;
+}
+
+.tx-item.expense {
+  border-right: 5px solid #dc2626;
+}
+
+.tx-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.delete-btn {
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
