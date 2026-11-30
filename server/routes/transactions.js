@@ -9,7 +9,7 @@ router.use(auth);
 router.get('/', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, text, amount::float, category, created_at FROM transactions WHERE user_id = $1 ORDER BY created_at DESC',
+      'SELECT id, amount::float, category, created_at FROM transactions WHERE user_id = $1 ORDER BY created_at DESC',
       [req.userId]
     );
     return res.status(200).json({ success: true, data: result.rows });
@@ -21,17 +21,24 @@ router.get('/', async (req, res) => {
 
 // POST /api/transactions
 router.post('/', async (req, res) => {
-  const { text, amount, category = 'General' } = req.body;
+  const { date, amount, category = 'General' } = req.body;
   const numericAmount = Number(amount);
+  const validDate = typeof date === 'string'
+    && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    && !Number.isNaN(Date.parse(`${date}T00:00:00.000Z`))
+    && new Date(`${date}T00:00:00.000Z`).toISOString().slice(0, 10) === date;
 
-  if (!text || Number.isNaN(numericAmount) || numericAmount === 0) {
-    return res.status(400).json({ success: false, error: 'Provide a description and a non-zero number.' });
+  if (Number.isNaN(numericAmount) || numericAmount === 0) {
+    return res.status(400).json({ success: false, error: 'Provide a non-zero number.' });
+  }
+  if (date != null && date !== '' && !validDate) {
+    return res.status(400).json({ success: false, error: 'Provide a valid transaction date.' });
   }
 
   try {
     const result = await pool.query(
-      'INSERT INTO transactions (user_id, text, amount, category) VALUES ($1, $2, $3, $4) RETURNING id, text, amount::float, category, created_at',
-      [req.userId, text.trim(), numericAmount, category]
+      'INSERT INTO transactions (user_id, amount, category, created_at) VALUES ($1, $2, $3, COALESCE($4::date, CURRENT_TIMESTAMP)) RETURNING id, amount::float, category, created_at',
+      [req.userId, numericAmount, category, date || null]
     );
     return res.status(201).json({ success: true, data: result.rows[0] });
   } catch (err) {

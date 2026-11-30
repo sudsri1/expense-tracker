@@ -4,6 +4,15 @@ import axios from 'axios';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const API_BASE = `${API_URL}/api`;
 const api = axios.create({ baseURL: API_BASE });
+const DEFAULT_CATEGORIES = [];
+
+const getTodayDate = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
@@ -29,9 +38,9 @@ function App() {
 
   // Tracker state
   const [transactions, setTransactions] = useState([]);
-  const [text, setText] = useState('');
+  const [date, setDate] = useState(getTodayDate);
   const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('Food');
+  const [category, setCategory] = useState(() => user?.name || DEFAULT_CATEGORIES[0] || '');
 
   const logout = useCallback(() => {
     localStorage.removeItem('token');
@@ -67,6 +76,7 @@ function App() {
       localStorage.setItem('user', JSON.stringify(res.data.user));
       setToken(res.data.token);
       setUser(res.data.user);
+      setCategory(res.data.user.name || DEFAULT_CATEGORIES[0] || '');
       setName('');
       setEmail('');
       setPassword('');
@@ -77,16 +87,16 @@ function App() {
 
   const handleAddTransaction = async (e) => {
     e.preventDefault();
-    if (!text || !amount) return;
+    if (!amount) return;
 
     try {
       const res = await api.post('/transactions', {
-        text,
+        date,
         amount: parseFloat(amount),
         category,
       });
       setTransactions([res.data.data, ...transactions]);
-      setText('');
+      setDate(getTodayDate());
       setAmount('');
     } catch (err) {
       if (err.response?.status === 401) logout();
@@ -156,6 +166,9 @@ function App() {
   const total = amounts.reduce((acc, item) => acc + item, 0).toFixed(2);
   const income = amounts.filter((item) => item > 0).reduce((acc, item) => acc + item, 0).toFixed(2);
   const expense = (amounts.filter((item) => item < 0).reduce((acc, item) => acc + item, 0) * -1).toFixed(2);
+  const categories = user?.name
+    ? [...new Set([...DEFAULT_CATEGORIES, user.name])]
+    : DEFAULT_CATEGORIES;
 
   return (
     // Inside the authenticated dashboard return block:
@@ -186,10 +199,10 @@ function App() {
       <h3>Add New Transaction</h3>
       <form onSubmit={handleAddTransaction} className="stack-form">
         <input
-          type="text"
-          placeholder="Description (e.g., Salary, Groceries)"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
+          type="date"
+          aria-label="Transaction date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
           required
         />
         <input
@@ -200,16 +213,10 @@ function App() {
           onChange={(e) => setAmount(e.target.value)}
           required
         />
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="Food">Food</option>
-          <option value="Rent">Rent</option>
-          <option value="Salary">Salary</option>
-          <option value="Utilities">Utilities</option>
-          <option value="Entertainment">Entertainment</option>
-          <option value="Health">Health</option>
-          <option value="Medical">Medical</option>
-          <option value="Vehicle">Vehicle</option>
-          <option value="Electronics">Electronics</option>
+        <select onChange={(e) => setCategory(e.target.value)}>
+          {categories.map((option) => (
+            <option key={option} value={option}>{option}</option>
+          ))}
         </select>
         <button type="submit" className="primary-btn">
           Add Transaction
@@ -224,7 +231,10 @@ function App() {
             className={`tx-item ${t.amount < 0 ? 'expense' : 'income'}`}
           >
             <span>
-              <strong>{t.text}</strong> <small>({t.category})</small>
+              <strong>{t.category}</strong>{' '}
+              <small>
+                ({new Date(t.created_at).toLocaleDateString(undefined, { timeZone: 'UTC' })})
+              </small>
             </span>
             <span className="tx-right">
               {t.amount < 0 ? '-' : '+'}₹{Math.abs(t.amount)}
