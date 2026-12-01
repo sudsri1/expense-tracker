@@ -38,9 +38,13 @@ function App() {
 
   // Tracker state
   const [transactions, setTransactions] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [date, setDate] = useState(getTodayDate);
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(() => user?.name || DEFAULT_CATEGORIES[0] || '');
+  const [filterCategory, setFilterCategory] = useState('');
+  const [filterAmount, setFilterAmount] = useState('');
+  const [filterDate, setFilterDate] = useState('');
 
   const logout = useCallback(() => {
     localStorage.removeItem('token');
@@ -48,6 +52,7 @@ function App() {
     setToken('');
     setUser(null);
     setTransactions([]);
+    setCategories([]);
   }, []);
 
   const fetchTransactions = useCallback(async () => {
@@ -60,9 +65,31 @@ function App() {
     }
   }, [logout]);
 
+  const fetchCategories = useCallback(async () => {
+    try {
+      const res = await api.get('/auth/users');
+      const userNames = res.data.data;
+      const updatedCategories = [
+        ...new Set([...DEFAULT_CATEGORIES, ...(user?.name ? [user.name] : []), ...userNames]),
+      ];
+      setCategories(updatedCategories);
+      setCategory((currentCategory) => (
+        updatedCategories.includes(currentCategory)
+          ? currentCategory
+          : updatedCategories[0] || ''
+      ));
+    } catch (err) {
+      if (err.response?.status === 401) logout();
+      else console.error('Error fetching categories:', err);
+    }
+  }, [logout, user]);
+
   useEffect(() => {
-    if (token) fetchTransactions();
-  }, [token, fetchTransactions]);
+    if (token) {
+      fetchTransactions();
+      fetchCategories();
+    }
+  }, [token, fetchTransactions, fetchCategories]);
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
@@ -166,9 +193,14 @@ function App() {
   const total = amounts.reduce((acc, item) => acc + item, 0).toFixed(2);
   const income = amounts.filter((item) => item > 0).reduce((acc, item) => acc + item, 0).toFixed(2);
   const expense = (amounts.filter((item) => item < 0).reduce((acc, item) => acc + item, 0) * -1).toFixed(2);
-  const categories = user?.name
-    ? [...new Set([...DEFAULT_CATEGORIES, user.name])]
-    : DEFAULT_CATEGORIES;
+  const historyCategories = [...new Set(transactions.map((transaction) => transaction.category))];
+  const filteredTransactions = transactions.filter((transaction) => {
+    const matchesCategory = !filterCategory || transaction.category === filterCategory;
+    const matchesAmount = filterAmount === '' || Number(transaction.amount) === Number(filterAmount);
+    const matchesDate = !filterDate || String(transaction.created_at).slice(0, 10) === filterDate;
+
+    return matchesCategory && matchesAmount && matchesDate;
+  });
 
   return (
     // Inside the authenticated dashboard return block:
@@ -224,8 +256,45 @@ function App() {
       </form>
 
       <h3>History</h3>
+      <div className="filter-form">
+        <select
+          aria-label="Filter by category"
+          value={filterCategory}
+          onChange={(e) => setFilterCategory(e.target.value)}
+        >
+          <option value="">All categories</option>
+          {historyCategories.map((option) => (
+            <option key={option} value={option}>{option}</option>
+          ))}
+        </select>
+        <input
+          type="number"
+          step="0.01"
+          placeholder="Exact amount (negative for expense)"
+          aria-label="Filter by amount"
+          value={filterAmount}
+          onChange={(e) => setFilterAmount(e.target.value)}
+        />
+        <input
+          type="date"
+          aria-label="Filter by date"
+          value={filterDate}
+          onChange={(e) => setFilterDate(e.target.value)}
+        />
+        <button
+          type="button"
+          className="secondary-btn"
+          onClick={() => {
+            setFilterCategory('');
+            setFilterAmount('');
+            setFilterDate('');
+          }}
+        >
+          Clear Filters
+        </button>
+      </div>
       <ul className="tx-list">
-        {transactions.map((t) => (
+        {filteredTransactions.map((t) => (
           <li
             key={t.id}
             className={`tx-item ${t.amount < 0 ? 'expense' : 'income'}`}
@@ -249,6 +318,7 @@ function App() {
           </li>
         ))}
       </ul>
+      {filteredTransactions.length === 0 && <p>No transactions match these filters.</p>}
     </div>
   );
 }

@@ -3,9 +3,21 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const auth = require('../middleware/auth');
 
 const signToken = (userId) =>
   jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+// GET /api/auth/users
+router.get('/users', auth, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT name FROM users ORDER BY id DESC');
+    return res.status(200).json({ success: true, data: result.rows.map((row) => row.name) });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, error: 'Server error while fetching users.' });
+  }
+});
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {

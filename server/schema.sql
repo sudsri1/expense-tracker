@@ -10,10 +10,11 @@ CREATE TABLE IF NOT EXISTS transactions (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   amount NUMERIC(12, 2) NOT NULL,
-  category VARCHAR(50) DEFAULT 'General',
+  category VARCHAR(100) DEFAULT 'General',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 ALTER TABLE transactions DROP COLUMN IF EXISTS text;
+ALTER TABLE transactions ALTER COLUMN category TYPE VARCHAR(100);
 
 CREATE INDEX idx_transactions_user_id ON transactions(user_id);
